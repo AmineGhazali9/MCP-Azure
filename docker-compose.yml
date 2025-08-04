@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  mcp-orchestrator:
+    build: .
+    environment:
+      - NODE_ENV=production
+    env_file:
+      - .env
+    ports:
+      - "3000:3000"
+    
+  document-intelligence-mcp:
+    build: 
+      context: .
+      dockerfile: Dockerfile.service
+    command: node servers/document-intelligence-mcp.js
+    env_file:
+      - .env
+    
+  openai-mcp:
+    build: 
+      context: .
+      dockerfile: Dockerfile.service
+    command: node servers/openai-mcp.js
+    env_file:
+      - .env
+    
+  storage-mcp:
+    build: 
+      context: .
+      dockerfile: Dockerfile.service
+    command: node servers/storage-mcp.js
+    env_file:
+      - .env
+
+  web-ui:
+    image: nginx:alpine
+    volumes:
+      - ./index.html:/usr/share/nginx/html/index.html
+    ports:
+      - "8080:80"

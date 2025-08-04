@@ -1,0 +1,30 @@
+{
+  "name": "pdf-intelligence-mcp-demo",
+  "version": "1.0.0",
+  "description": "Démonstration du Model Context Protocol avec Azure Services",
+  "type": "module",
+  "main": "mcp-orchestrator.js",
+  "scripts": {
+    "start": "node mcp-orchestrator.js",
+    "dev": "nodemon mcp-orchestrator.js",
+    "serve-ui": "npx http-server ./public -p 8080 -o",
+    "setup": "npm install && cp .env.example .env",
+    "test-servers": "npm run test-docint & npm run test-openai & npm run test-storage",
+    "test-docint": "node servers/document-intelligence-mcp.js",
+    "test-openai": "node servers/openai-mcp.js",
+    "test-storage": "node servers/storage-mcp.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^0.5.0",
+    "@azure/ai-form-recognizer": "^4.0.0",
+    "@azure/openai": "1.0.0-beta.12",
+    "@azure/storage-blob": "^12.17.0",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2",
+    "http-server": "^14.1.1"
+  }
+} 

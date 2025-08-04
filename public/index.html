@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Intelligence Assistant - Powered by MCP</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            text-align: center;
+            color: white;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .mcp-badge {
+            display: inline-block;
+            background: #ff6b6b;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 30px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 30px;
+        }
+
+        .mcp-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .mcp-panel h3 {
+            margin-bottom: 20px;
+            color: #2a5298;
+        }
+
+        .service-card {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .service-card.active {
+            border-color: #4ecdc4;
+            background: #e3fffe;
+            transform: translateX(5px);
+        }
+
+        .service-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.inactive {
+            background: #6c757d;
+            animation: none;
+        }
+
+        .main-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .upload-area {
+            border: 3px dashed #4ecdc4;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: #f8fffe;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            background: #e3fffe;
+            border-color: #45b7b8;
+        }
+
+        .upload-area.dragover {
+            background: #d4f8f6;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .chat-container {
+            display: none;
+            height: 500px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message-content {
+            display: inline-block;
+            padding: 12px 20px;
+            border-radius: 20px;
+            max-width: 70%;
+            white-space: pre-wrap;
+        }
+
+        .message.user .message-content {
+            background: #4ecdc4;
+            color: white;
+        }
+
+        .message.assistant .message-content {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .mcp-indicator {
+            font-size: 0.8rem;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .chat-input:focus {
+            border-color: #4ecdc4;
+        }
+
+        .send-button {
+            padding: 15px 30px;
+            background: #4ecdc4;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .send-button:hover:not(:disabled) {
+            background: #45b7b8;
+            transform: translateY(-2px);
+        }
+
+        .send-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .action-button {
+            padding: 10px 20px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .action-button:hover {
+            background: #e3fffe;
+            border-color: #4ecdc4;
+            transform: translateY(-2px);
+        }
+
+        .mcp-flow {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: none;
+            z-index: 1000;
+            min-width: 400px;
+        }
+
+        .flow-step {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            opacity: 0;
+            animation: flowIn 0.5s ease forwards;
+        }
+
+        .flow-step:nth-child(1) { animation-delay: 0.2s; }
+        .flow-step:nth-child(2) { animation-delay: 0.4s; }
+        .flow-step:nth-child(3) { animation-delay: 0.6s; }
+        .flow-step:nth-child(4) { animation-delay: 0.8s; }
+
+        @keyframes flowIn {
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+        }
+
+        .flow-icon {
+            width: 40px;
+            height: 40px;
+            background: #4ecdc4;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            margin-right: 15px;
+            font-weight: bold;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            z-index: 999;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4ecdc4;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            
+            .mcp-panel {
+                order: 2;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="mcp-badge">Powered by Microsoft MCP</div>
+        <h1>PDF Intelligence Assistant</h1>
+        <p>Démonstration de l'orchestration modulaire avec le Model Context Protocol</p>
+    </div>
+
+    <div class="container">
+        <div class="mcp-panel">
+            <h3>🔧 Services MCP Actifs</h3>
+            
+            <div id="services-container">
+                <!-- Services will be populated here -->
+            </div>
+
+            <div id="mcp-flow-indicator" style="display: none; margin-top: 20px;">
+                <h4 style="color: #2a5298; margin-bottom: 10px;">🔄 Flux MCP en cours</h4>
+                <div id="flow-steps"></div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div id="uploadSection">
+                <div class="upload-area" onclick="document.getElementById('fileInput').click()" 
+                     ondrop="handleDrop(event)" 
+                     ondragover="handleDragOver(event)" 
+                     ondragleave="handleDragLeave(event)">
+                    <div class="upload-icon">📤</div>
+                    <h3>Glissez votre PDF ici</h3>
+                    <p>ou cliquez pour sélectionner un fichier</p>
+                    <input type="file" id="fileInput" accept=".pdf" onchange="handleFileSelect(event)">
+                </div>
+            </div>
+
+            <div id="chatSection" class="chat-container" style="display: none;">
+                <div class="quick-actions">
+                    <button class="action-button" onclick="askQuestion('Résume ce document en 3 points clés')">
+                        📝 Résumé rapide
+                    </button>
+                    <button class="action-button" onclick="askQuestion('Quels sont les points importants à retenir ?')">
+                        🎯 Points clés
+                    </button>
+                    <button class="action-button" onclick="askQuestion('Y a-t-il des dates importantes mentionnées ?')">
+                        📅 Dates importantes
+                    </button>
+                    <button class="action-button" onclick="askQuestion('Extrais tous les chiffres et statistiques')">
+                        📊 Chiffres clés
+                    </button>
+                </div>
+
+                <div class="chat-messages" id="chatMessages"></div>
+
+                <div class="chat-input-container">
+                    <input type="text" class="chat-input" id="chatInput" 
+                           placeholder="Posez une question sur votre document..." 
+                           onkeypress="handleKeyPress(event)">
+                    <button class="send-button" id="sendButton" onclick="sendMessage()">Envoyer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" onclick="closeMCPFlow()"></div>
+    <div class="mcp-flow" id="mcpFlow">
+        <h3>🔄 Flux MCP en cours</h3>
+        <div id="mcpFlowSteps"></div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_URL = 'http://localhost:3000/api';
+        let currentDocument = null;
+        let conversationId = `session-${Date.now()}`;
+        let isProcessing = false;
+
+        // Services configuration
+        const services = [
+            {
+                id: 'document-intelligence',
+                name: 'Azure Document Intelligence',
+                description: 'Extraction de texte et tableaux',
+                icon: '📄',
+                port: 3001,
+                active: true
+            },
+            {
+                id: 'openai',
+                name: 'Azure OpenAI',
+                description: 'Analyse et génération',
+                icon: '🧠',
+                port: 3002,
+                active: true
+            },
+            {
+                id: 'storage',
+                name: 'Azure Blob Storage',
+                description: 'Stockage sécurisé',
+                icon: '💾',
+                port: 3003,
+                active: true
+            }
+        ];
+
+        // Initialize services display
+        function initializeServices() {
+            const container = document.getElementById('services-container');
+            container.innerHTML = services.map(service => `
+                <div class="service-card ${service.active ? 'active' : ''}" data-service="${service.id}">
+                    <h4>${service.icon} ${service.name}</h4>
+                    <p>${service.description}</p>
+                    <div class="service-status">
+                        <small>Port: ${service.port}</small>
+                        <div class="status-dot ${service.active ? '' : 'inactive'}"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // File handling
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file && file.type === 'application/pdf') {
+                processFile(file);
+            } else {
+                showNotification('Veuillez sélectionner un fichier PDF');
+            }
+        }
+
+        function handleDrop(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('dragover');
+            
+            const file = event.dataTransfer.files[0];
+            if (file && file.type === 'application/pdf') {
+                processFile(file);
+            }
+        }
+
+        function handleDragOver(event) {
+            event.preventDefault();
+            event.currentTarget.classList.add('dragover');
+        }
+
+        function handleDragLeave(event) {
+            event.currentTarget.classList.remove('dragover');
+        }
+
+        async function processFile(file) {
+            if (isProcessing) return;
+            
+            isProcessing = true;
+            currentDocument = file;
+            showMCPFlow();
+            
+            try {
+                // Read file as base64
+                const base64 = await fileToBase64(file);
+                
+                // Send to backend
+                const response = await fetch(`${API_URL}/process-document`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        fileName: file.name,
+                        fileContent: base64
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Erreur lors du traitement du document');
+                }
+
+                const result = await response.json();
+                currentDocument = result;
+                
+                // Update UI
+                document.getElementById('uploadSection').style.display = 'none';
+                document.getElementById('chatSection').style.display = 'flex';
+                
+                // Add welcome message
+                addMessage('assistant', `📄 Document "${file.name}" chargé avec succès!
+                    
+Services MCP utilisés:
+- Document Intelligence: Extraction du texte (${result.metadata.pages} pages)
+- Blob Storage: Stockage sécurisé
+- OpenAI: Prêt pour l'analyse
+
+${result.summary}
+
+Que souhaitez-vous savoir sur ce document?`, ['document-intel', 'storage', 'openai']);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showNotification('Erreur lors du traitement du document');
+            } finally {
+                isProcessing = false;
+                closeMCPFlow();
+            }
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => {
+                    const base64 = reader.result.split(',')[1];
+                    resolve(base64);
+                };
+                reader.onerror = error => reject(error);
+            });
+        }
+
+        // Chat functionality
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (message && !isProcessing) {
+                askQuestion(message);
+                input.value = '';
+            }
+        }
+
+        async function askQuestion(question) {
+            if (isProcessing || !currentDocument) return;
+            
+            isProcessing = true;
+            document.getElementById('sendButton').disabled = true;
+            
+            addMessage('user', question);
+            showFlowIndicator();
+            
+            try {
+                const response = await fetch(`${API_URL}/ask-question`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        documentContent: currentDocument.documentContent,
+                        question: question,
+                        conversationId: conversationId
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Erreur lors de l\'analyse');
+                }
+
+                const result = await response.json();
+                addMessage('assistant', result.answer, ['openai']);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                addMessage('assistant', 'Désolé, une erreur est survenue lors de l\'analyse.', []);
+            } finally {
+                isProcessing = false;
+                document.getElementById('sendButton').disabled = false;
+                hideFlowIndicator();
+            }
+        }
+
+        function addMessage(sender, content, services = []) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            let servicesText = services.length > 0 ? 
+                `<div class="mcp-indicator">MCP: ${services.join(' → ')}</div>` : '';
+            
+            messageDiv.innerHTML = `
+                <div class="message-content">${content}</div>
+                ${servicesText}
+            `;
+            
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !isProcessing) {
+                sendMessage();
+            }
+        }
+
+        // MCP Flow Visualization
+        function showMCPFlow() {
+            document.querySelector('.overlay').style.display = 'block';
+            document.getElementById('mcpFlow').style.display = 'block';
+            
+            const steps = [
+                { icon: '1', text: 'Réception du fichier PDF' },
+                { icon: '2', text: 'Upload vers Azure Storage' },
+                { icon: '3', text: 'Extraction du contenu' },
+                { icon: '4', text: 'Analyse avec OpenAI' }
+            ];
+            
+            const stepsContainer = document.getElementById('mcpFlowSteps');
+            stepsContainer.innerHTML = steps.map((step, index) => `
+                <div class="flow-step" style="animation-delay: ${index * 0.2}s">
+                    <div class="flow-icon">${step.icon}</div>
+                    <div>
+                        <strong>${step.text}</strong>
+                        <div class="loading" style="display: inline-block; width: 16px; height: 16px; margin-left: 10px;"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function closeMCPFlow() {
+            document.querySelector('.overlay').style.display = 'none';
+            document.getElementById('mcpFlow').style.display = 'none';
+        }
+
+        function showFlowIndicator() {
+            const indicator = document.getElementById('mcp-flow-indicator');
+            const stepsDiv = document.getElementById('flow-steps');
+            
+            indicator.style.display = 'block';
+            stepsDiv.innerHTML = `
+                <div style="display: flex; align-items: center; color: #666; font-size: 0.9rem;">
+                    <div class="loading" style="margin-right: 10px;"></div>
+                    Traitement avec Azure OpenAI...
+                </div>
+            `;
+        }
+
+        function hideFlowIndicator() {
+            const indicator = document.getElementById('mcp-flow-indicator');
+            indicator.style.display = 'none';
+        }
+
+        // Notifications
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #333;
+                color: white;
+                padding: 15px 25px;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+                z-index: 1001;
+                animation: slideIn 0.3s ease;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            initializeServices();
+            
+            // Check services status
+            fetch(`${API_URL}/services-status`)
+                .then(res => res.json())
+                .then(status => {
+                    console.log('Services status:', status);
+                })
+                .catch(err => console.error('Error checking services:', err));
+        };
+    </script>
+</body>
+</html>
